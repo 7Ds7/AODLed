@@ -60,6 +60,7 @@
     <string name="undo">Undo</string>
     <string name="filter_allow_deleted">Allow list deleted</string>
     <string name="filter_ignore_deleted">Ignore list deleted</string>
+    <string name="setting_battery_icon">Battery icon while charging</string>
     <string name="setting_other_profiles">Include other profiles\' apps</string>
     <string name="other_profiles_off_title">Leave out other profiles\' apps?</string>
     <plurals name="other_profiles_off_message">

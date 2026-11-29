@@ -4,6 +4,7 @@ import com.binaryunit.aodled.config.Offset
 import com.binaryunit.aodled.service.LINGER_MS
 import com.binaryunit.aodled.service.Light
 import com.binaryunit.aodled.service.OverlayController
+import com.binaryunit.aodled.service.lightFor
 import com.binaryunit.aodled.service.Scheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -220,5 +221,14 @@ class OverlayControllerTest {
         val before = host.events.toList()
         clock.advance(600_000)
         assertEquals(before, host.events)
+    }
+
+    @Test fun `battery alone keeps the cover lit, nothing at all is off`() {
+        assertEquals(Light.OFF, lightFor(null, animated = true, battery = false, batteryAnimated = false))
+        assertEquals(Light.STILL, lightFor(null, animated = true, battery = true, batteryAnimated = false))
+        assertEquals(Light.ANIMATED, lightFor(null, animated = false, battery = true, batteryAnimated = true))
+        assertEquals(Light.ANIMATED, lightFor(0xFF00FF00.toInt(), animated = true, battery = true, batteryAnimated = false))
+        assertEquals(Light.ANIMATED, lightFor(0xFF00FF00.toInt(), animated = false, battery = true, batteryAnimated = true))
+        assertEquals(Light.STILL, lightFor(0xFF00FF00.toInt(), animated = false, battery = false, batteryAnimated = false))
     }
 }

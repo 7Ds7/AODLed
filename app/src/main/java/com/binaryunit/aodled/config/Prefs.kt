@@ -40,6 +40,7 @@ class Prefs(context: Context) {
             radarLineScale = lineScale(KEY_RADAR_LINE, d.radarLineScale),
             cutoutLineScale = lineScale(KEY_CUTOUT_LINE, d.cutoutLineScale),
             respectDnd = prefs.getBoolean(KEY_RESPECT_DND, d.respectDnd),
+            batteryIcon = prefs.getBoolean(KEY_BATTERY_ICON, d.batteryIcon),
             includeOtherProfiles = prefs.getBoolean(KEY_OTHER_PROFILES, d.includeOtherProfiles),
             filterMode = enumOr(KEY_FILTER_MODE, d.filterMode),
             // getStringSet returns the stored instance, which must not be kept or modified
@@ -82,6 +83,7 @@ class Prefs(context: Context) {
             putFloat(KEY_RADAR_LINE, c.radarLineScale)
             putFloat(KEY_CUTOUT_LINE, c.cutoutLineScale)
             putBoolean(KEY_RESPECT_DND, c.respectDnd)
+            putBoolean(KEY_BATTERY_ICON, c.batteryIcon)
             putBoolean(KEY_OTHER_PROFILES, c.includeOtherProfiles)
             putString(KEY_FILTER_MODE, c.filterMode.name)
             if (c.allowList.isNotEmpty()) putStringSet(KEY_ALLOW_LIST, c.allowList) else remove(KEY_ALLOW_LIST)
@@ -153,6 +155,7 @@ class Prefs(context: Context) {
         const val KEY_RADAR_LINE = "radar_line_scale"
         const val KEY_CUTOUT_LINE = "cutout_line_scale"
         const val KEY_RESPECT_DND = "respect_dnd"
+        const val KEY_BATTERY_ICON = "battery_icon"
         const val KEY_OTHER_PROFILES = "include_other_profiles"
         const val KEY_FILTER_MODE = "filter_mode"
         const val KEY_ALLOW_LIST = "allow_list"

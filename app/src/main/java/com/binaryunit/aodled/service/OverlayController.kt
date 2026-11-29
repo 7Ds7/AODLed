@@ -13,6 +13,14 @@ interface Scheduler {
 /** What a draw put on screen, which decides the loops that keep running. */
 enum class Light { OFF, STILL, ANIMATED }
 
+/** The battery alone keeps the burn-in shift; it needs frames only while its fill animates. */
+fun lightFor(colour: Int?, animated: Boolean, battery: Boolean, batteryAnimated: Boolean): Light = when {
+    batteryAnimated -> Light.ANIMATED
+    colour == null -> if (battery) Light.STILL else Light.OFF
+    animated -> Light.ANIMATED
+    else -> Light.STILL
+}
+
 /**
  * When the cover goes up and down, when the light shifts and when animation frames run; no Android in here.
  * Doze spike (2026-10-23): a once-drawn frame held for 10 min unplugged, so nothing redraws a still light.

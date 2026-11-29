@@ -9,13 +9,19 @@ import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RectF
 import com.binaryunit.aodled.config.Animation
+import com.binaryunit.aodled.config.BATTERY_GREY
+import com.binaryunit.aodled.config.BatteryIcon
+import com.binaryunit.aodled.config.Charge
 import com.binaryunit.aodled.config.CutoutPlacement
 import com.binaryunit.aodled.config.DotPlacement
+import com.binaryunit.aodled.config.fillAt
 import com.binaryunit.aodled.config.LightConfig
 import com.binaryunit.aodled.config.Offset
 import com.binaryunit.aodled.config.Pulse
 import com.binaryunit.aodled.config.RingPlacement
 import com.binaryunit.aodled.config.Style
+import com.binaryunit.aodled.config.batteryColour
+import com.binaryunit.aodled.config.batteryFillFraction
 import com.binaryunit.aodled.config.circleLineScale
 import com.binaryunit.aodled.config.grownBy
 import com.binaryunit.aodled.config.lineThickness
@@ -39,6 +45,12 @@ data class LightState(
     val cutoutPath: Path? = null,
     val pulse: Pulse = Pulse(),
     val pulseStart: Long = 0L,
+    val battery: BatteryIcon? = null,
+    val charge: Charge? = null,
+    /** Uptime the fill animation counts from. */
+    val batteryStart: Long = 0L,
+    /** False in the editor: the fill stands at the level. */
+    val batteryAnimates: Boolean = false,
 )
 
 /** Width of the lit line, which sets the burn-in shift. Without a cutout path, Cutout is drawn as the ring. */
@@ -78,6 +90,7 @@ private class SegmentCache {
 class LightRenderer {
     private val core = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val battery = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pixel = Paint().apply { style = Paint.Style.FILL; isAntiAlias = false }
     private var glowBlur = -1f
     private var aod = false
@@ -95,6 +108,7 @@ class LightRenderer {
 
     fun draw(canvas: Canvas, s: LightState, tMs: Long) {
         canvas.drawColor(Color.BLACK)
+        s.battery?.let { drawBattery(canvas, it, s, tMs) }
         val colour = s.colour ?: return
         aod = s.aod
         val anim = effectiveAnimation(s.cfg.style, s.cfg.animation)
@@ -111,6 +125,22 @@ class LightRenderer {
             }
             Style.RIPPLE -> drawRipple(canvas, s, colour, tMs)
             Style.RADAR -> drawRadar(canvas, s, colour, tMs)
+        }
+    }
+
+    /** Not dimmed by the pulse. */
+    private fun drawBattery(canvas: Canvas, b: BatteryIcon, s: LightState, tMs: Long) {
+        val percent = s.charge?.percent ?: 0
+        val full = s.charge?.full == true
+        val outline = if (full) batteryColour(100) else BATTERY_GREY
+        rect.set(b.body.left, b.body.top, b.body.right, b.body.bottom)
+        canvas.drawRoundRect(rect, b.corner, b.corner, stroke(battery, b.stroke, outline))
+        rect.set(b.cap.left, b.cap.top, b.cap.right, b.cap.bottom)
+        canvas.drawRect(rect, fill(battery, outline))
+        val fraction = if (full || !s.batteryAnimates) percent / 100f else batteryFillFraction(maxOf(0L, tMs - s.batteryStart), percent)
+        b.fillAt(fraction)?.let {
+            rect.set(it.left, it.top, it.right, it.bottom)
+            canvas.drawRect(rect, fill(battery, batteryColour(percent)))
         }
     }
 

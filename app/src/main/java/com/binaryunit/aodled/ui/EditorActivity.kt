@@ -1,7 +1,11 @@
 package com.binaryunit.aodled.ui
 
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Path
+import android.os.BatteryManager
+import android.os.Build
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -17,6 +21,7 @@ import com.binaryunit.aodled.R
 import com.binaryunit.aodled.colour.Palette
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.Box
+import com.binaryunit.aodled.config.Charge
 import com.binaryunit.aodled.config.ColourMode
 import com.binaryunit.aodled.config.LINE_SCALE_MAX
 import com.binaryunit.aodled.config.LINE_SCALE_MIN
@@ -24,11 +29,14 @@ import com.binaryunit.aodled.config.LightConfig
 import com.binaryunit.aodled.config.Offset
 import com.binaryunit.aodled.config.Prefs
 import com.binaryunit.aodled.config.Style
+import com.binaryunit.aodled.config.batteryIcon
+import com.binaryunit.aodled.config.chargeState
 import com.binaryunit.aodled.config.defaultCutout
 import com.binaryunit.aodled.config.defaultDot
 import com.binaryunit.aodled.config.circle
 import com.binaryunit.aodled.config.circleLineScale
 import com.binaryunit.aodled.config.defaultBurst
+import com.binaryunit.aodled.config.levelPercent
 import com.binaryunit.aodled.config.defaultRing
 import com.binaryunit.aodled.config.withCircle
 import com.binaryunit.aodled.config.moved
@@ -66,6 +74,8 @@ class EditorActivity : AppCompatActivity() {
     private var lastX = Float.NaN
     private var lastY = Float.NaN
     private var animating = false
+    // Read once on opening, shown still, so a light isn't placed over it
+    private var charge: Charge? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -105,6 +115,15 @@ class EditorActivity : AppCompatActivity() {
         cutoutHalf = cutoutPath?.contourHalfSize() ?: 0f
         cornerRadius = cornerRadius()
         cfg = withDefaults(prefs.load())
+        // Null receiver: only reads the sticky state
+        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { i ->
+            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            charge = chargeState(
+                i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0), level, scale,
+                if (Build.VERSION.SDK_INT >= 34) i.getIntExtra(BatteryManager.EXTRA_CHARGING_STATUS, -1) else -1,
+            ) ?: levelPercent(level, scale)?.let { Charge(it, false) }
+        }
 
         // A dropdown, not a row of buttons: six style names don't fit across a phone at larger text sizes
         val styles = StyleMenu(findViewById(R.id.style_field), findViewById(R.id.style_menu), cutoutPath) {
@@ -282,6 +301,8 @@ class EditorActivity : AppCompatActivity() {
         val colour = if (cfg.colourMode == ColourMode.FIXED) cfg.fixedColour else Palette.WHITE
         light.state = LightState(
             cfg, cfg.circle()!!, cfg.dot!!, colour, Offset(0, 0), cornerRadius, cutout = cfg.cutout, cutoutPath = cutoutPath,
+            battery = charge?.takeIf { cfg.batteryIcon }?.let { batteryIcon(width, height, resources.displayMetrics.density, Offset(0, 0)) },
+            charge = charge,
         )
         val wantAnim = effectiveAnimation(cfg.style, cfg.animation) != Animation.OFF
         if (wantAnim && !animating) {

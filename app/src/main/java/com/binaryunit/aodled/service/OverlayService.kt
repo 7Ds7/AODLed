@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -19,9 +20,12 @@ import android.view.accessibility.AccessibilityEvent
 import com.binaryunit.aodled.colour.displayColour
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.BurnIn
+import com.binaryunit.aodled.config.Charge
 import com.binaryunit.aodled.config.LightConfig
 import com.binaryunit.aodled.config.Offset
 import com.binaryunit.aodled.config.Prefs
+import com.binaryunit.aodled.config.batteryIcon
+import com.binaryunit.aodled.config.chargeState
 import com.binaryunit.aodled.config.defaultCutout
 import com.binaryunit.aodled.config.defaultDot
 import com.binaryunit.aodled.config.circle
@@ -59,6 +63,8 @@ class OverlayService : AccessibilityService() {
     // Pulse bursts count from here (uptime): the cover going up, the display coming back from OFF, a new alert
     private var pulseStart = 0L
     private var lastAlert: Long? = null
+    private var charge: Charge? = null
+    private var batteryStart = 0L
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
@@ -105,6 +111,7 @@ class OverlayService : AccessibilityService() {
         override fun coverUp() {
             AppState.rebuild?.invoke()
             pulseStart = SystemClock.uptimeMillis()
+            batteryStart = SystemClock.uptimeMillis() // each showing fills from empty
             view = LightView(this@OverlayService).also { wm.addView(it, layoutParams()) }
         }
 
@@ -119,6 +126,8 @@ class OverlayService : AccessibilityService() {
         override fun frame(): Long {
             wake.poke(100)
             view?.invalidate()
+            // Own timing: a pulse pause mustn't stretch these frames, which keep the CPU up anyway
+            if (batteryAnimates()) return FRAME_MS
             if (effectiveAnimation(cfg.style, cfg.animation) != Animation.PULSE) return FRAME_MS
             // In a pause nothing is drawn, but the CPU is held awake for it: unplugged, the Pixel 10a sleeps and this
             // uptime timer with it, so the next burst never came (2026-11-04). The saving is the drawing, not the CPU.
@@ -137,7 +146,9 @@ class OverlayService : AccessibilityService() {
         prefs = Prefs(this)
         wake = DozeWake(this)
         controller = OverlayController(host, scheduler, SystemClock::elapsedRealtime) {
-            BurnIn.next(Random, BurnIn.shift(state(Offset(0, 0), null).lineThickness()))
+            // At least the battery outline's width, so it moves off its pixels
+            val s = state(Offset(0, 0), null)
+            BurnIn.next(Random, BurnIn.shift(maxOf(s.lineThickness(), s.battery?.stroke ?: 0f)))
         }
         cfg = prefs.load()
         dm.registerDisplayListener(displayListener, handler)
@@ -155,6 +166,7 @@ class OverlayService : AccessibilityService() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, filter, RECEIVER_EXPORTED)
         else registerReceiver(screenReceiver, filter)
         registerReceiver(tickReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         AppState.addListener(onStateChanged)
         prefs.onChange(onPrefsChanged)
         evaluate()
@@ -165,11 +177,31 @@ class OverlayService : AccessibilityService() {
         override fun onReceive(context: Context, intent: Intent) = controller.tick()
     }
 
+    // Protected (no export flag) and sticky (current state at once)
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val next = chargeState(
+                intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
+                intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+                intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
+                // API 34+; tells the 80% limit apart
+                if (Build.VERSION.SDK_INT >= 34) intent.getIntExtra(BatteryManager.EXTRA_CHARGING_STATUS, -1) else -1,
+            )
+            // Also sent on voltage and temperature changes
+            if (next != charge) {
+                if (charge == null) batteryStart = SystemClock.uptimeMillis() // plugged in: fill from empty
+                charge = next
+                controller.refresh()
+            }
+        }
+    }
+
     override fun onDestroy() {
         if (::prefs.isInitialized) {
             dm.unregisterDisplayListener(displayListener)
             unregisterReceiver(screenReceiver)
             unregisterReceiver(tickReceiver)
+            unregisterReceiver(batteryReceiver)
             AppState.removeListener(onStateChanged)
             prefs.removeOnChange(onPrefsChanged)
             controller.stop()
@@ -221,16 +253,16 @@ class OverlayService : AccessibilityService() {
         val state = state(offset, colour)
         wake.poke()
         v.state = state
-        return when {
-            colour == null -> Light.OFF
-            effectiveAnimation(cfg.style, cfg.animation) != Animation.OFF -> Light.ANIMATED
-            else -> Light.STILL
-        }
+        return lightFor(
+            colour, effectiveAnimation(cfg.style, cfg.animation) != Animation.OFF, state.battery != null, batteryAnimates(),
+        )
     }
+
+    private fun batteryAnimates() = cfg.batteryIcon && charge?.full == false
 
     /** The saved config on this screen, with placements left at default derived from the cutout. */
     private fun state(offset: Offset, colour: Int?): LightState {
-        val (width, _, cutout) = screenGeometry()
+        val (width, height, cutout) = screenGeometry()
         val path = cutoutPath()
         return LightState(
             cfg = cfg,
@@ -244,6 +276,11 @@ class OverlayService : AccessibilityService() {
             cutoutPath = path,
             pulse = pulseFor(cfg),
             pulseStart = pulseStart,
+            battery = charge?.takeIf { cfg.batteryIcon }
+                ?.let { batteryIcon(width, height, resources.displayMetrics.density, offset) },
+            charge = charge,
+            batteryStart = batteryStart,
+            batteryAnimates = true,
         )
     }
 }
