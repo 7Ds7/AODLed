@@ -47,3 +47,7 @@ jobs:
 
       - name: Tests
         run: ./gradlew --no-daemon testDebugUnitTest
+
+      # Unsigned (no keystore.properties here), so R8 errors fail CI
+      - name: Release build
+        run: ./gradlew --no-daemon assembleRelease
