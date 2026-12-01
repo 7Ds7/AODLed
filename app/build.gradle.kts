@@ -4,7 +4,7 @@ plugins {
     id("com.android.application")
 }
 
-val appVersion = "0.3"
+val appVersion = "0.4"
 
 // Release signing details live outside git: storeFile, storePassword, keyAlias, keyPassword
 val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
@@ -29,7 +29,7 @@ android {
         applicationId = "com.binaryunit.aodled"
         minSdk = 31
         targetSdk = 35
-        versionCode = 3
+        versionCode = 4
         versionName = appVersion
     }
 
