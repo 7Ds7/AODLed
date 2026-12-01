@@ -27,7 +27,7 @@ data class LightConfig(
     // Off keeps the cover down; notifications are still tracked, so switching on shows the ones pending
     val enabled: Boolean = true,
     val style: Style = Style.RING,
-    val animation: Animation = Animation.OFF,
+    val animation: Animation = Animation.MOTION,
     val pulse: Pulse = Pulse(),
     val colourMode: ColourMode = ColourMode.APP,
     val fixedColour: Int = 0xFFFFFFFF.toInt(),
