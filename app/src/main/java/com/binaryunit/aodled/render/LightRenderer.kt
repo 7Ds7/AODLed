@@ -11,6 +11,7 @@ import android.graphics.RectF
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.BATTERY_GREY
 import com.binaryunit.aodled.config.BatteryIcon
+import com.binaryunit.aodled.config.Box
 import com.binaryunit.aodled.config.Charge
 import com.binaryunit.aodled.config.CutoutPlacement
 import com.binaryunit.aodled.config.DotPlacement
@@ -59,6 +60,8 @@ fun LightState.lineThickness(): Float =
 
 private const val EDGE_COMET_STEPS = 12    // segments of one frame's travel each: 12 of a 60-frame lap is a fifth of the border
 private const val CUTOUT_SAMPLES = 64       // points per contour used to find its leftmost point and winding
+// Charging bolt as x, y pairs, fractions of its box
+private val BOLT = floatArrayOf(0.6f, 0f, 0f, 0.55f, 0.45f, 0.55f, 0.35f, 1f, 1f, 0.4f, 0.55f, 0.4f)
 
 /**
  * One hole's outline, scaled around its own centre ([cx], [cy]); where the snake starts on it (fraction of its
@@ -96,6 +99,7 @@ class LightRenderer {
     private var aod = false
     private val rect = RectF()
     private val path = Path()
+    private val boltPath = Path()
     private val measure = PathMeasure()
     private val matrix = Matrix()
     private val scaledPath = Path()
@@ -142,6 +146,20 @@ class LightRenderer {
             rect.set(it.left, it.top, it.right, it.bottom)
             canvas.drawRect(rect, fill(battery, batteryColour(percent)))
         }
+        if (!full) drawBolt(canvas, b.bolt)
+    }
+
+    private fun drawBolt(canvas: Canvas, box: Box) {
+        val w = box.right - box.left
+        val h = box.bottom - box.top
+        boltPath.rewind()
+        for (i in BOLT.indices step 2) {
+            val x = box.left + BOLT[i] * w
+            val y = box.top + BOLT[i + 1] * h
+            if (i == 0) boltPath.moveTo(x, y) else boltPath.lineTo(x, y)
+        }
+        boltPath.close()
+        canvas.drawPath(boltPath, fill(battery, BATTERY_GREY))
     }
 
     /** Arcs left and right of the ring's centre, growing from its radius out to [RADAR_SPREAD] times it. */

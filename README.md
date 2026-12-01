@@ -38,8 +38,7 @@
 - **Turns itself off:** when you dismiss the notification, or as soon as you unlock.
 - **Drag to place:** a full-screen editor that uses the same drawing code as the always-on display.
 - **Burn-in care:** the light shifts slightly every 3 minutes and each time the screen turns off.
-- **Charging:** while plugged in, a small battery icon at the bottom fills up to the charge level, red, yellow or green,
-  and turns all green when full. Can be turned off.
+- **Charging:** a charging indicator while plugged in. Can be turned off.
 - **Private:** no internet permission, no tracking, and notification text is never read.
 
 ## Why

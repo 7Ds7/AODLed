@@ -8,6 +8,8 @@ const val BATTERY_BOTTOM = 56f
 const val BATTERY_STROKE = 1.5f
 const val BATTERY_INSET = 2.5f
 const val BATTERY_CORNER = 2f
+const val BATTERY_BOLT_W = 7f
+const val BATTERY_BOLT_H = 12f
 
 // 60% brightness against burn-in, pre-multiplied on black so overlaps don't add up
 const val BATTERY_RED = 0xFF922820.toInt()
@@ -55,8 +57,8 @@ fun batteryFillFraction(tMs: Long, percent: Int): Float {
     }
 }
 
-/** All in px; [inner] is the fill at 100%. */
-data class BatteryIcon(val body: Box, val cap: Box, val inner: Box, val stroke: Float, val corner: Float)
+/** All in px; [inner] is the fill at 100%; [bolt] holds the charging bolt. */
+data class BatteryIcon(val body: Box, val cap: Box, val inner: Box, val bolt: Box, val stroke: Float, val corner: Float)
 
 fun BatteryIcon.fillAt(fraction: Float): Box? =
     if (fraction <= 0f) null else inner.copy(top = inner.bottom - (inner.bottom - inner.top) * fraction.coerceAtMost(1f))
@@ -69,5 +71,7 @@ fun batteryIcon(screenWidth: Int, screenHeight: Int, density: Float, offset: Off
     val cap = Box(midX - BATTERY_CAP_W * density / 2, body.top - BATTERY_CAP_H * density, midX + BATTERY_CAP_W * density / 2, body.top)
     val inset = BATTERY_INSET * density
     val inner = Box(body.left + inset, body.top + inset, body.right - inset, body.bottom - inset)
-    return BatteryIcon(body, cap, inner, BATTERY_STROKE * density, BATTERY_CORNER * density)
+    val midY = (body.top + body.bottom) / 2
+    val bolt = Box(midX - BATTERY_BOLT_W * density / 2, midY - BATTERY_BOLT_H * density / 2, midX + BATTERY_BOLT_W * density / 2, midY + BATTERY_BOLT_H * density / 2)
+    return BatteryIcon(body, cap, inner, bolt, BATTERY_STROKE * density, BATTERY_CORNER * density)
 }

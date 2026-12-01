@@ -45,6 +45,8 @@ class BatteryTest {
         assertEquals(1916.5f, b.fillAt(1f)!!.top); assertEquals(1916.5f, b.fillAt(1.5f)!!.top)
         assertNull(b.fillAt(0f))
     }
+    @Test fun `bolt centred in the body`() =
+        assertEquals(Box(496.5f, 1923f, 503.5f, 1935f), batteryIcon(1000, 2000, 1f, Offset(0, 0)).bolt)
     @Test fun offsetMovesEverything() {
         val b = batteryIcon(1000, 2000, 1f, Offset(3, -2))
         assertEquals(Box(495f, 1912f, 511f, 1942f), b.body)
