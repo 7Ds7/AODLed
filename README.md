@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://f-droid.org/packages/com.binaryunit.aodled/"><img src=".github/badges/fdroid.png" alt="Get it on F-Droid" height="56"></a>
   <a href="https://github.com/7Ds7/AODLed/releases/latest"><img src=".github/badges/github.png" alt="Get it on GitHub" height="56"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/7Ds7/AODLed"><img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="56"></a>
 </p>
@@ -65,7 +66,7 @@ and whether the light works.
 
 - **GitHub:** download `AODLed-<version>-release.apk` from [Releases](https://github.com/7Ds7/AODLed/releases/latest).
 - **Obtainium:** use the badge above, or add `https://github.com/7Ds7/AODLed`, to get updates automatically.
-- **F-Droid:** submitted, expected early 2027.
+- **F-Droid:** use the badge above, or search for AODLed in your F-Droid client.
 
 Every channel ships the same APK signed with the same key, so you can switch channels without reinstalling.
 Certificate SHA-256: `9b:c1:75:87:5c:de:a6:72:a4:30:d5:69:ec:7b:f3:74:64:ed:4a:95:f2:28:03:eb:fb:69:88:96:bf:3c:18:c0`
