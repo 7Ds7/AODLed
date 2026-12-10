@@ -9,12 +9,13 @@
         <item name="android:minWidth">48dp</item>
     </style>
 
+    <!-- On the settings' own left edge and the size of their labels; the colour sets it apart -->
     <style name="AODLed.SectionHeader" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">32dp</item>
+        <item name="android:layout_marginStart">16dp</item>
         <item name="android:layout_marginBottom">8dp</item>
-        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:accessibilityHeading">true</item>
     </style>
