@@ -1,10 +1,8 @@
 package com.binaryunit.aodled
 
-import com.binaryunit.aodled.render.SNAKE_DARK_MS
-import com.binaryunit.aodled.render.SNAKE_ERASE_MS
-import com.binaryunit.aodled.render.SNAKE_GROW_MS
+import com.binaryunit.aodled.render.SNAKE_MIN
 import com.binaryunit.aodled.render.SNAKE_PERIOD_MS
-import com.binaryunit.aodled.render.SNAKE_TRAIL_START_MS
+import com.binaryunit.aodled.render.SNAKE_STROKE
 import com.binaryunit.aodled.render.SnakeSpan
 import com.binaryunit.aodled.render.isClockwise
 import com.binaryunit.aodled.render.snakeRange
@@ -14,46 +12,49 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.floor
 
 class SnakeTest {
-    @Test fun `grows fast then slows down`() {
-        assertEquals(SnakeSpan(0f, 0f), snakeSpan(0))
-        assertTrue(snakeSpan(SNAKE_GROW_MS / 4).head > 0.4f)                 // fast start
-        assertTrue(snakeSpan(SNAKE_GROW_MS * 3 / 4).head > 0.9f)             // slow finish
-        assertEquals(1f, snakeSpan(SNAKE_GROW_MS).head, 0f)
+    private fun frac(x: Float) = x - floor(x)
+
+    @Test fun `starts as the shortest arc at the outline's start`() {
+        assertEquals(SnakeSpan(-SNAKE_MIN, 0f), snakeSpan(0))
     }
 
-    @Test fun `trailing starts once the line is 95 percent round`() {
-        assertEquals(0.95f, snakeSpan(SNAKE_TRAIL_START_MS).head, 0.01f)
-        assertTrue(SNAKE_TRAIL_START_MS in 680L..740L)                      // the line is fast at first
-        assertEquals(0f, snakeSpan(SNAKE_TRAIL_START_MS - 1).tail, 0f)
-        assertTrue(snakeSpan(SNAKE_TRAIL_START_MS + 100).tail > 0f)
-        assertTrue(snakeSpan(SNAKE_TRAIL_START_MS + 100).head < 1f)         // still drawing the rest
-    }
-
-    @Test fun `erases slowly then speeds up`() {
-        assertTrue(snakeSpan(SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS / 4).tail < 0.15f)   // slow start
-        assertTrue(snakeSpan(SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS / 2).tail < 0.5f)
-        assertEquals(1f, snakeSpan(SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS - 1).tail, 0.01f)
-    }
-
-    @Test fun `tail never passes the head`() {
+    @Test fun `arc stays between its shortest and longest`() {
         for (t in 0 until SNAKE_PERIOD_MS step 5) {
             val s = snakeSpan(t)
-            assertTrue("t=$t $s", s.tail <= s.head)
+            val arc = s.head - s.tail
+            assertTrue("t=$t $s", arc >= SNAKE_MIN - 1e-4f && arc <= SNAKE_MIN + SNAKE_STROKE + 1e-4f)
         }
     }
 
-    @Test fun `dark pause draws nothing, then wraps`() {
-        val dark = snakeSpan(SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS + SNAKE_DARK_MS / 2)
-        assertEquals(dark.head, dark.tail, 0f)
-        assertEquals(SnakeSpan(0f, 0f), snakeSpan(SNAKE_PERIOD_MS))
+    @Test fun `only ever moves clockwise, without jumps`() {
+        var last = snakeSpan(0)
+        for (t in 5L until SNAKE_PERIOD_MS step 5) {
+            val s = snakeSpan(t)
+            assertTrue("t=$t head went back", s.head >= last.head - 1e-5f)
+            assertTrue("t=$t tail went back", s.tail >= last.tail - 1e-5f)
+            assertTrue("t=$t head jumped", s.head - last.head < 0.05f)
+            assertTrue("t=$t tail jumped", s.tail - last.tail < 0.05f)
+            last = s
+        }
     }
 
-    @Test fun `cycle is trail start plus erase plus dark`() {
-        assertEquals(1000L, SNAKE_GROW_MS)
-        assertEquals(1000L, SNAKE_ERASE_MS)
-        assertEquals(SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS + SNAKE_DARK_MS, SNAKE_PERIOD_MS)
+    @Test fun `a cycle is exactly seven turns`() {
+        val end = snakeSpan(SNAKE_PERIOD_MS - 1)
+        assertEquals(7f, end.head, 0.01f)
+        assertEquals(7f - SNAKE_MIN, end.tail, 0.01f)
+    }
+
+    @Test fun `each stroke starts somewhere else`() {
+        // where the head sets off at the start of each of the four strokes
+        val starts = listOf(0L, 1350L, 2700L, 4050L).map { frac(snakeSpan(it).head) }
+        for (i in starts.indices) for (j in i + 1 until starts.size) {
+            val d = abs(starts[i] - starts[j]).let { minOf(it, 1 - it) }
+            assertTrue("strokes $i and $j start at the same place: $starts", d > 0.05f)
+        }
     }
 
     @Test fun `leftmost sample is the start`() =

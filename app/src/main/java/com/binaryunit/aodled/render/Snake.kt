@@ -1,32 +1,40 @@
 package com.binaryunit.aodled.render
 
-// Cutout "snake": a line grows clockwise from the outline's leftmost point until it closes the shape, fast then
-// slowing down. Once the line is 95% of the way round the erase starts behind it, from the start towards the
-// end, slow then speeding up; then a dark pause. Lengths are fractions of one contour's length.
+// Cutout "snake", Material's indeterminate circular progress indicator on the hole's outline: the lit arc stretches
+// from 20° to 270° of the outline and shrinks back, four strokes per cycle, while the whole of it keeps turning
+// clockwise, so every stroke starts and stops somewhere else. Timings and angles are Material's
+// (CircularIndeterminateAnimatorDelegate). 1520° of steady turn plus 4 × 250° of strokes is exactly seven turns: a
+// cycle ends where it began, so the frames repeat every [SNAKE_PERIOD_MS] and the GPU's cache of blurred segments
+// stays bounded. Angles are fractions of one contour's length, counted from its leftmost point.
 
-const val SNAKE_GROW_MS = 1000L
-const val SNAKE_ERASE_MS = 1000L
-const val SNAKE_DARK_MS = 300L
-const val SNAKE_TRAIL_AT = 0.95f // share of the outline drawn when the erase starts behind the head
+const val SNAKE_PERIOD_MS = 5400L
+private const val SNAKE_STROKES = 4
+private const val SNAKE_STROKE_MS = 667L
+private val SNAKE_EXPAND_AT = longArrayOf(0, 1350, 2700, 4050)
+private val SNAKE_COLLAPSE_AT = longArrayOf(667, 2017, 3367, 4717)
+private const val SNAKE_TURN = 1520f / 360f // steady turn over a cycle
+const val SNAKE_STROKE = 250f / 360f // how far the head runs ahead in a stroke, and the tail after it
+const val SNAKE_MIN = 20f / 360f // the shortest the arc gets
 
-/** First millisecond at which the line has drawn [SNAKE_TRAIL_AT] of the outline. */
-val SNAKE_TRAIL_START_MS: Long = (0..SNAKE_GROW_MS).first { decelerate(it.toFloat() / SNAKE_GROW_MS) >= SNAKE_TRAIL_AT }
-val SNAKE_PERIOD_MS = SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS + SNAKE_DARK_MS
-
-/** The lit part of a contour, from [tail] to [head], as fractions of its length. */
+/** The lit part of a contour, from [tail] to [head], as fractions of its length; either may lie outside 0..1. */
 data class SnakeSpan(val tail: Float, val head: Float)
 
 fun snakeSpan(tMs: Long): SnakeSpan {
     val t = tMs % SNAKE_PERIOD_MS
-    if (t >= SNAKE_TRAIL_START_MS + SNAKE_ERASE_MS) return SnakeSpan(1f, 1f)
-    val head = decelerate(minOf(t, SNAKE_GROW_MS).toFloat() / SNAKE_GROW_MS)
-    val tail = if (t < SNAKE_TRAIL_START_MS) 0f else accelerate((t - SNAKE_TRAIL_START_MS).toFloat() / SNAKE_ERASE_MS)
+    val turn = t.toFloat() / SNAKE_PERIOD_MS * SNAKE_TURN
+    var head = turn
+    var tail = turn - SNAKE_MIN
+    for (i in 0 until SNAKE_STROKES) {
+        head += SNAKE_STROKE * standard(strokeProgress(t, SNAKE_EXPAND_AT[i]))
+        tail += SNAKE_STROKE * standard(strokeProgress(t, SNAKE_COLLAPSE_AT[i]))
+    }
     return SnakeSpan(tail, head)
 }
 
-// Material's standard decelerate and accelerate curves
-private fun decelerate(x: Float) = cubicBezier(0f, 0f, 0.2f, 1f, x)
-private fun accelerate(x: Float) = cubicBezier(0.4f, 0f, 1f, 1f, x)
+private fun strokeProgress(t: Long, start: Long) = ((t - start).toFloat() / SNAKE_STROKE_MS).coerceIn(0f, 1f)
+
+// Material's standard curve (fast out, slow in)
+private fun standard(x: Float) = cubicBezier(0.4f, 0f, 0.2f, 1f, x)
 
 /** Index of the leftmost sample; on a flat left side (within half a pixel) the topmost of those. */
 fun snakeStart(xs: FloatArray, ys: FloatArray): Int {
