@@ -4,8 +4,6 @@ plugins {
     id("com.android.application")
 }
 
-val appVersion = "0.4"
-
 // Release signing details live outside git: storeFile, storePassword, keyAlias, keyPassword
 val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
@@ -30,7 +28,8 @@ android {
         minSdk = 31
         targetSdk = 35
         versionCode = 4
-        versionName = appVersion
+        // F-Droid's update bot reads it from this file as text
+        versionName = "0.4"
     }
 
     signingConfigs {
@@ -65,7 +64,7 @@ android {
 
 // APKs come out as AODLed-<version>-<debug|release>.apk
 base {
-    archivesName.set("AODLed-$appVersion")
+    archivesName.set("AODLed-${android.defaultConfig.versionName}")
 }
 
 dependencies {
