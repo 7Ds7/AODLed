@@ -31,6 +31,7 @@ import com.binaryunit.aodled.config.defaultDot
 import com.binaryunit.aodled.config.circle
 import com.binaryunit.aodled.config.defaultCircle
 import com.binaryunit.aodled.config.placementDiffers
+import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.render.FRAME_MS
 import com.binaryunit.aodled.render.LightState
 import com.binaryunit.aodled.render.LightView
@@ -65,6 +66,8 @@ class OverlayService : AccessibilityService() {
     private var lastAlert: Long? = null
     private var charge: Charge? = null
     private var batteryStart = 0L
+    // One UI keep-alive: a still light is on the frame loop only to be redrawn
+    private var keepingStill = false
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
@@ -124,11 +127,15 @@ class OverlayService : AccessibilityService() {
         override fun draw(offset: Offset): Light = this@OverlayService.draw(offset)
 
         override fun frame(): Long {
-            wake.poke(100)
+            val alive = keepAlive()
+            // Kept alive, both locks hold until the next redraw
+            wake.poke(if (alive) OneUi.KEEP_ALIVE_MS + 100 else 100)
             view?.invalidate()
+            if (keepingStill) return OneUi.KEEP_ALIVE_MS
             // Own timing: a pulse pause mustn't stretch these frames, which keep the CPU up anyway
             if (batteryAnimates()) return FRAME_MS
             if (effectiveAnimation(cfg.style, cfg.animation) != Animation.PULSE) return FRAME_MS
+            if (alive) return minOf(pulseFrameDelay(SystemClock.uptimeMillis() - pulseStart, pulseFor(cfg)), OneUi.KEEP_ALIVE_MS)
             // In a pause nothing is drawn, but the CPU is held awake for it: unplugged, the Pixel 10a sleeps and this
             // uptime timer with it, so the next burst never came (2026-11-04). The saving is the drawing, not the CPU.
             // To let the CPU sleep too, wake for the next burst with an exact alarm instead (USE_EXACT_ALARM is granted
@@ -233,6 +240,7 @@ class OverlayService : AccessibilityService() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             setFitInsetsTypes(0)
             title = "AODLed"
+            OneUi.prepareWindow(this@OverlayService, this)
         }
     }
 
@@ -253,12 +261,19 @@ class OverlayService : AccessibilityService() {
         val state = state(offset, colour)
         wake.poke()
         v.state = state
-        return lightFor(
+        val light = lightFor(
             colour, effectiveAnimation(cfg.style, cfg.animation) != Animation.OFF, state.battery != null, batteryAnimates(),
         )
+        // A still light gets the frame loop at the keep-alive pace
+        keepingStill = light == Light.STILL && keepAlive()
+        return if (keepingStill) Light.ANIMATED else light
     }
 
     private fun batteryAnimates() = cfg.batteryIcon && charge?.full == false
+
+    private fun keepAlive() = OneUi.needsKeepAlive(
+        this, charge == null, lastDisplayState == Display.STATE_DOZE || lastDisplayState == Display.STATE_DOZE_SUSPEND,
+    )
 
     /** The saved config on this screen, with placements left at default derived from the cutout. */
     private fun state(offset: Offset, colour: Int?): LightState {

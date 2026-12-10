@@ -113,6 +113,14 @@
     <string name="status_missing">Off · tap to fix</string>
     <string name="status_unknown">Unknown · look for Always-on display in Settings → Display</string>
     <string name="status_aod_needed">AODLed needs an always-on display to work, usually on an OLED screen.</string>
+    <string name="status_unknown_oneui">Unknown · look for Always On Display in Settings → Lock screen and AOD</string>
+    <string name="status_aod_tap_to_show">Tap to show: the light only appears for a few seconds after a tap. Set Always On Display to Show always.</string>
+    <string name="status_aod_scheduled">Scheduled: the light only appears while the always-on display\'s schedule is on.</string>
+    <!-- Temporary: diagnostic status line for One UI test builds, remove once the Samsung fix is confirmed -->
+    <string name="status_oneui" translatable="false">One UI · window flag: %1$s · aod_mode: %2$s</string>
+    <string name="status_oneui_flag_applied" translatable="false">applied</string>
+    <string name="status_oneui_flag_missing" translatable="false">not found</string>
+    <string name="status_oneui_flag_untried" translatable="false">not tried yet (lock the phone once)</string>
     <string name="test_channel">Test</string>
     <string name="test_title">AODLed test</string>
     <string name="test_text">Lock the phone to see the light. Dismiss this to turn it off.</string>

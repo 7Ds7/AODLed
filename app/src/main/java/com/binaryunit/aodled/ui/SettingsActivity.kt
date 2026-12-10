@@ -43,6 +43,7 @@ import com.binaryunit.aodled.config.SeenApps
 import com.binaryunit.aodled.config.Style
 import com.binaryunit.aodled.config.withFilterList
 import com.binaryunit.aodled.config.withoutPackages
+import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.render.cutoutPath
 import com.binaryunit.aodled.render.effectiveAnimation
 import com.binaryunit.aodled.service.LightListenerService
@@ -387,26 +388,64 @@ class SettingsActivity : AppCompatActivity() {
                 else Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
             Intent(action, Uri.parse("package:$packageName"))
         }
-        // The toggle's page moves between versions (Lock screen on 12, Display itself on 16+); Display covers both
-        addStatusRow(R.string.status_aod, Status.aodEnabled(this), R.string.status_aod_needed) {
-            Intent(Settings.ACTION_DISPLAY_SETTINGS)
+        val oneUi = OneUi.active(this)
+        val aodWarning = when (OneUi.aod(this)) {
+            OneUi.Aod.TAP_TO_SHOW -> R.string.status_aod_tap_to_show
+            OneUi.Aod.SCHEDULED -> R.string.status_aod_scheduled
+            else -> null
         }
+        // The toggle's page moves between versions (Lock screen on 12, Display itself on 16+); Display covers both.
+        // No public intent opens One UI's Lock screen and AOD page, so there it's Settings and the hint names the way.
+        addStatusRow(
+            R.string.status_aod, Status.aodEnabled(this), R.string.status_aod_needed,
+            if (oneUi) R.string.status_unknown_oneui else R.string.status_unknown, aodWarning,
+        ) {
+            Intent(if (oneUi) Settings.ACTION_SETTINGS else Settings.ACTION_DISPLAY_SETTINGS)
+        }
+        if (oneUi) addOneUiLine()
     }
 
-    /** [unknownWarning] is a red line under the summary while [ok] is unknown. */
-    private fun addStatusRow(title: Int, ok: Boolean?, unknownWarning: Int? = null, intent: () -> Intent) {
+    /** Test builds: what One UI support found, for testers to copy. */
+    private fun addOneUiLine() {
+        val flag = when (OneUi.windowFlagApplied) {
+            true -> getString(R.string.status_oneui_flag_applied)
+            false -> getString(R.string.status_oneui_flag_missing)
+            null -> getString(R.string.status_oneui_flag_untried)
+        }
+        statusRows.addView(TextView(this).apply {
+            text = getString(R.string.status_oneui, flag, OneUi.aodModeRaw(this@SettingsActivity)?.toString() ?: "?")
+            setTextIsSelectable(true)
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, pad / 2)
+        })
+    }
+
+    /**
+     * [unknownWarning] is a red line under the summary while [ok] is unknown; [warning] one whatever [ok] is.
+     * [unknownSummary] replaces the generic hint when unknown.
+     */
+    private fun addStatusRow(
+        title: Int,
+        ok: Boolean?,
+        unknownWarning: Int? = null,
+        unknownSummary: Int = R.string.status_unknown,
+        warning: Int? = null,
+        intent: () -> Intent,
+    ) {
         val row = layoutInflater.inflate(R.layout.item_status, statusRows, false)
         row.findViewById<TextView>(R.id.title).setText(title)
         row.findViewById<TextView>(R.id.summary).setText(
             when (ok) {
                 true -> R.string.status_ok
                 false -> R.string.status_missing
-                null -> R.string.status_unknown
+                null -> unknownSummary
             }
         )
-        if (ok == null && unknownWarning != null) row.findViewById<TextView>(R.id.warning).apply {
-            setText(unknownWarning)
-            visibility = View.VISIBLE
+        (warning ?: unknownWarning?.takeIf { ok == null })?.let {
+            row.findViewById<TextView>(R.id.warning).apply {
+                setText(it)
+                visibility = View.VISIBLE
+            }
         }
         row.findViewById<ImageView>(R.id.icon).apply {
             setImageResource(if (ok == true) R.drawable.ic_status_ok else R.drawable.ic_status_missing)

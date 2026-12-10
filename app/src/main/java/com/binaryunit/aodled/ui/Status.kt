@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.PowerManager
 import android.provider.Settings
+import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.service.LightListenerService
 import com.binaryunit.aodled.service.OverlayService
 
@@ -24,7 +25,7 @@ object Status {
         c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
     /** System always-on display; null when the setting can't be read. */
-    fun aodEnabled(c: Context): Boolean? = try {
+    fun aodEnabled(c: Context): Boolean? = if (OneUi.active(c)) OneUi.aod(c)?.let { it != OneUi.Aod.OFF } else try {
         when (Settings.Secure.getInt(c.contentResolver, "doze_always_on", -1)) {
             1 -> true
             0 -> false
