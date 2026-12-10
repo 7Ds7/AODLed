@@ -206,6 +206,43 @@
                 android:contentDescription="@string/setting_battery_icon" />
         </LinearLayout>
 
+        <!-- Last in Light. The tree greys out while AODLed is off, but syncControls enables the switch again
+             afterwards: it must stay possible to turn it off then -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/AODLed.SettingLabel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="0dp"
+                android:text="@string/setting_bright_aod" />
+            <ImageButton
+                android:id="@+id/help_bright_aod"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/help_bright_aod_description"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_help"
+                app:tint="?attr/colorOnSurfaceVariant" />
+            <!-- Not restored with the screen: a restored check would fire the listener and rewrite the system
+                 setting; it's read from the system instead -->
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/bright_aod"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:contentDescription="@string/setting_bright_aod"
+                android:saveEnabled="false" />
+        </LinearLayout>
+
         <TextView
             style="@style/AODLed.SectionHeader"
             android:layout_marginTop="24dp"

@@ -3,7 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Granted once through Shizuku or adb: turns the accessibility service on only while the screen is off -->
+    <!-- Granted once through Shizuku or adb: turns the accessibility service on only while the screen is off,
+         and lets the always-on display be brightened -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />

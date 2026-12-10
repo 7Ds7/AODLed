@@ -61,6 +61,10 @@
     <string name="filter_allow_deleted">Allow list deleted</string>
     <string name="filter_ignore_deleted">Ignore list deleted</string>
     <string name="setting_battery_icon">Battery icon while charging</string>
+    <string name="setting_bright_aod">Brighter always-on display</string>
+    <string name="help_bright_aod_description">Brighter always-on display help</string>
+    <string name="help_bright_aod">Android dims the always-on display, and the light with it. This turns the dimming off for the whole always-on display, clock included, so it uses more battery.\n\nTurning it off puts the setting back as it was. Takes effect the next time the screen turns off. Turn it off before uninstalling: an uninstalled app can\'t put it back.\n\nNeeds <b>Screen-off switching</b> under Status.\n\nSince Android 15 QPR1, does nothing on phones that set the always-on display\'s brightness in their own display configuration.</string>
+    <string name="bright_aod_failed">Couldn\'t change the always-on display\'s brightness.</string>
     <string name="setting_other_profiles">Include other profiles\' apps</string>
     <string name="other_profiles_off_title">Leave out other profiles\' apps?</string>
     <plurals name="other_profiles_off_message">

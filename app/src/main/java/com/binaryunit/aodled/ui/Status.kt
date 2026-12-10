@@ -22,7 +22,7 @@ object Status {
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == ours }
     }
 
-    /** WRITE_SECURE_SETTINGS: the accessibility service is on only while the screen is off. */
+    /** WRITE_SECURE_SETTINGS: the accessibility service follows the screen, and the AOD can be brightened. */
     fun switchGranted(c: Context): Boolean = OverlaySwitch(c).available()
 
     fun batteryUnrestricted(c: Context): Boolean =

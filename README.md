@@ -84,7 +84,7 @@ Open AODLed. The Status card lists what's missing, and tapping a row takes you t
 | Battery unrestricted | So Android doesn't stop the light while the phone sleeps. |
 | Always-on display | The system setting itself. |
 | Notifications | Only for the test notification (Android 13+). |
-| Screen-off switching (optional) | `WRITE_SECURE_SETTINGS`, through Shizuku or adb: the accessibility service is on only while the screen is off. |
+| Screen-off switching (optional) | `WRITE_SECURE_SETTINGS`, through Shizuku or adb: the accessibility service is on only while the screen is off, and the brighter always-on display switch works. |
 
 **Toggle greyed out?** Android restricts settings for sideloaded apps: go to App info → ⋮ → *Allow restricted settings*.
 
@@ -112,7 +112,7 @@ out, allow it in App info → ⋮ → *Allow restricted settings*.
 
 ## Brighter always-on display (power users)
 
-The always-on display is dimmed by Android, and the light is drawn on top of it, so it's dimmed too. AODLed can't change that brightness without an extra permission that only adb can grant. Chainfire's AOD Helper for HoleyLight did it by overriding one system setting, and anyone comfortable with adb can do the same:
+The always-on display is dimmed by Android, and the light is drawn on top of it, so it's dimmed too. AODLed can't change that brightness without an extra permission that only adb (or Shizuku) can grant. Chainfire's AOD Helper for HoleyLight did it by overriding one system setting, and anyone comfortable with adb can do the same:
 
 **Check if anything is set** (usually `null`):
 
@@ -135,6 +135,14 @@ adb shell settings delete global always_on_display_constants
 If the first command showed a value instead of `null`, put that value back instead of deleting it.
 
 Drawbacks: this makes the whole always-on display brighter all the time, so it uses more battery.
+
+Once *Screen-off switching* is granted, the *Brighter always-on display* switch does the same without adb and puts the
+previous value back when switched off. Switch it off before uninstalling: an uninstalled app can't put the value back
+(then use the roll back command above).
+
+Since Android 15 QPR1 (December 2024), if the phone's display configuration has its own always-on display brightness
+table, SystemUI takes the brightness from it and uses this setting only for the dimming scrim: the brightness doesn't
+change.
 
 ## Building
 

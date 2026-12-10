@@ -43,6 +43,7 @@ import com.binaryunit.aodled.config.SeenApps
 import com.binaryunit.aodled.config.Style
 import com.binaryunit.aodled.config.withFilterList
 import com.binaryunit.aodled.config.withoutPackages
+import com.binaryunit.aodled.platform.AodBrightness
 import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.render.cutoutPath
 import com.binaryunit.aodled.render.effectiveAnimation
@@ -68,6 +69,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var enabledSwitch: MaterialSwitch
     private lateinit var otherProfilesSwitch: MaterialSwitch
     private lateinit var batteryIconSwitch: MaterialSwitch
+    private lateinit var brightAodSwitch: MaterialSwitch
+    private lateinit var aodBrightness: AodBrightness
     private lateinit var lightSettings: View
     private lateinit var palette: ChipGroup
     private lateinit var customChip: Chip
@@ -113,6 +116,14 @@ class SettingsActivity : AppCompatActivity() {
         enabledSwitch.setOnCheckedChangeListener { _, on -> if (!binding) save(cfg.copy(enabled = on)) }
         batteryIconSwitch = findViewById(R.id.battery_icon)
         batteryIconSwitch.setOnCheckedChangeListener { _, on -> if (!binding) save(cfg.copy(batteryIcon = on)) }
+        aodBrightness = AodBrightness(this)
+        brightAodSwitch = findViewById(R.id.bright_aod)
+        brightAodSwitch.setOnCheckedChangeListener { _, on ->
+            if (binding) return@setOnCheckedChangeListener
+            if (!aodBrightness.set(on)) Snackbar.make(findViewById(R.id.root), R.string.bright_aod_failed, Snackbar.LENGTH_LONG).show()
+            syncControls()
+        }
+        findViewById<View>(R.id.help_bright_aod).setOnClickListener { showHelp(it, R.string.help_bright_aod) }
         otherProfilesSwitch = findViewById(R.id.other_profiles)
         otherProfilesSwitch.setOnCheckedChangeListener { _, on ->
             if (binding) return@setOnCheckedChangeListener
@@ -354,6 +365,10 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<MaterialButtonToggleGroup>(R.id.dnd_group).check(dndModes.getValue(cfg.respectDnd))
         otherProfilesSwitch.isChecked = cfg.includeOtherProfiles
         batteryIconSwitch.isChecked = cfg.batteryIcon
+        // Read from the system, so it shows what's really set; only switchable with the permission. After
+        // setTreeEnabled above: it stays switchable while AODLed is off, so a brightened AOD can be put back
+        brightAodSwitch.isChecked = aodBrightness.isBright()
+        brightAodSwitch.isEnabled = Status.switchGranted(this)
         findViewById<MaterialButtonToggleGroup>(R.id.filter_group).check(filterModes.getValue(cfg.filterMode))
         palette.visibility = if (cfg.colourMode == ColourMode.FIXED) View.VISIBLE else View.GONE
         val preset = (0 until palette.childCount).map { palette.getChildAt(it) as Chip }
