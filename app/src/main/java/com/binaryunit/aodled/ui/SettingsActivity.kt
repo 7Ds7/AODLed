@@ -402,22 +402,6 @@ class SettingsActivity : AppCompatActivity() {
         ) {
             Intent(if (oneUi) Settings.ACTION_SETTINGS else Settings.ACTION_DISPLAY_SETTINGS)
         }
-        if (oneUi) addOneUiLine()
-    }
-
-    /** Test builds: what One UI support found, for testers to copy. */
-    private fun addOneUiLine() {
-        val flag = when (OneUi.windowFlagApplied) {
-            true -> getString(R.string.status_oneui_flag_applied)
-            false -> getString(R.string.status_oneui_flag_missing)
-            null -> getString(R.string.status_oneui_flag_untried)
-        }
-        statusRows.addView(TextView(this).apply {
-            text = getString(R.string.status_oneui, flag, OneUi.aodModeRaw(this@SettingsActivity)?.toString() ?: "?")
-            setTextIsSelectable(true)
-            val pad = (16 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, pad / 2)
-        })
     }
 
     /**

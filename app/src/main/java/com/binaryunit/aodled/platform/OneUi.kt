@@ -17,10 +17,6 @@ object OneUi {
 
     @Volatile private var detected: Boolean? = null
 
-    /** Null until the overlay window was first set up; false when this One UI lacks the method. */
-    @Volatile var windowFlagApplied: Boolean? = null
-        private set
-
     fun active(c: Context): Boolean = detected ?: detect(c).also { detected = it }
 
     // The feature is One UI's own, so a custom ROM on a Samsung phone doesn't count
@@ -31,12 +27,11 @@ object OneUi {
     /** One UI skips drawing other windows while its AOD shows ("performDraw() was skipped by AOD_SHOW_STATE"). */
     fun prepareWindow(c: Context, params: WindowManager.LayoutParams) {
         if (!active(c)) return
-        windowFlagApplied = try {
+        try {
             WindowManager.LayoutParams::class.java.getDeclaredMethod("semAddExtensionFlags", Int::class.java)
                 .invoke(params, 0x40000)
-            true
         } catch (e: Exception) {
-            false
+            // This One UI lacks the method: stock behaviour
         }
     }
 
@@ -56,9 +51,6 @@ object OneUi {
             readInt(c, "aod_mode_end_time"),
         )
     }
-
-    /** For the test builds' status line. */
-    fun aodModeRaw(c: Context): Int? = readInt(c, "aod_mode")
 
     private fun readInt(c: Context, key: String): Int? = try {
         Settings.System.getString(c.contentResolver, key)?.toIntOrNull()
