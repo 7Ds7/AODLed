@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PathMeasure
+import android.graphics.PorterDuff
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
 import android.os.SystemClock
@@ -19,6 +20,9 @@ import com.binaryunit.aodled.config.halfSize
 class LightView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val renderer = LightRenderer()
 
+    /** Clear rather than black until the first [state]: the overlay over the system AOD. */
+    var clear = false
+
     var state: LightState? = null
         set(value) {
             field = value
@@ -27,7 +31,9 @@ class LightView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
 
     override fun onDraw(canvas: Canvas) {
         val s = state
-        if (s == null) canvas.drawColor(Color.BLACK) else renderer.draw(canvas, s, SystemClock.uptimeMillis())
+        if (s != null) renderer.draw(canvas, s, SystemClock.uptimeMillis())
+        else if (clear) canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+        else canvas.drawColor(Color.BLACK)
     }
 }
 
