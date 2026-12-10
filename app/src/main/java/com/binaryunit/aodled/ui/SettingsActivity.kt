@@ -47,6 +47,8 @@ import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.render.cutoutPath
 import com.binaryunit.aodled.render.effectiveAnimation
 import com.binaryunit.aodled.service.LightListenerService
+import com.binaryunit.aodled.service.OverlaySwitch
+import com.binaryunit.aodled.shizuku.ShizukuGrant
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.Chip
@@ -374,19 +376,24 @@ class SettingsActivity : AppCompatActivity() {
     private fun buildStatusRows() {
         statusRows.removeAllViews()
         addStatusRow(R.string.status_listener, Status.listenerGranted(this)) {
-            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+            open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
                 Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
                 ComponentName(this, LightListenerService::class.java).flattenToString(),
-            )
+            ))
         }
-        addStatusRow(R.string.status_accessibility, Status.accessibilityEnabled(this)) {
-            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        // Switched, the service is off whenever this screen can be seen: that's as it should be
+        val switching = Status.switchGranted(this)
+        addStatusRow(
+            R.string.status_accessibility, switching || Status.accessibilityEnabled(this),
+            okSummary = if (switching) R.string.status_accessibility_auto else R.string.status_ok,
+        ) {
+            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         addStatusRow(R.string.status_battery, Status.batteryUnrestricted(this)) {
             // The request dialog closes at once when we're already unrestricted, so show App info instead
             val action = if (Status.batteryUnrestricted(this)) Settings.ACTION_APPLICATION_DETAILS_SETTINGS
                 else Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-            Intent(action, Uri.parse("package:$packageName"))
+            open(Intent(action, Uri.parse("package:$packageName")))
         }
         val oneUi = OneUi.active(this)
         val aodWarning = when (OneUi.aod(this)) {
@@ -400,13 +407,56 @@ class SettingsActivity : AppCompatActivity() {
             R.string.status_aod, Status.aodEnabled(this), R.string.status_aod_needed,
             if (oneUi) R.string.status_unknown_oneui else R.string.status_unknown, aodWarning,
         ) {
-            Intent(if (oneUi) Settings.ACTION_SETTINGS else Settings.ACTION_DISPLAY_SETTINGS)
+            open(Intent(if (oneUi) Settings.ACTION_SETTINGS else Settings.ACTION_DISPLAY_SETTINGS))
         }
+        // Optional, so last
+        addStatusRow(
+            R.string.status_switch, switching, warning = if (switching) null else R.string.status_switch_warning, optional = true,
+        ) {
+            grantSwitch()
+        }
+    }
+
+    /** WRITE_SECURE_SETTINGS through Shizuku, once; when that can't be done, the adb command that does the same. */
+    private fun grantSwitch() {
+        if (Status.switchGranted(this)) return switchMessage(getString(R.string.switch_granted_already))
+        val adb = "adb shell pm grant --user ${ShizukuGrant.userId()} $packageName ${Manifest.permission.WRITE_SECURE_SETTINGS}"
+        val app = applicationContext
+        ShizukuGrant.grant(this, Manifest.permission.WRITE_SECURE_SETTINGS) { result, error ->
+            // The screen was on when this was asked for: switch the service off now, not at the next unlock, and
+            // whether or not this screen is still there
+            if (result == ShizukuGrant.Result.GRANTED) OverlaySwitch(app).set(false)
+            if (isDestroyed || isFinishing) return@grant
+            when (result) {
+                ShizukuGrant.Result.GRANTED -> {
+                    buildStatusRows()
+                    syncControls()
+                    Snackbar.make(findViewById(R.id.root), R.string.switch_granted, Snackbar.LENGTH_LONG).show()
+                }
+                ShizukuGrant.Result.NOT_RUNNING -> switchMessage(getString(R.string.switch_shizuku_not_running, adb))
+                ShizukuGrant.Result.TOO_OLD -> switchMessage(getString(R.string.switch_shizuku_too_old))
+                ShizukuGrant.Result.DENIED -> switchMessage(getString(R.string.switch_shizuku_denied))
+                ShizukuGrant.Result.FAILED -> switchMessage(getString(R.string.switch_failed, error ?: "?", adb))
+                // A tap while the last one is still being answered
+                ShizukuGrant.Result.BUSY -> {}
+            }
+        }
+    }
+
+    private fun switchMessage(text: String) {
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.status_switch)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+        // The adb command can be copied
+        dialog.findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
     }
 
     /**
      * [unknownWarning] is a red line under the summary while [ok] is unknown; [warning] one whatever [ok] is.
-     * [unknownSummary] replaces the generic hint when unknown.
+     * [unknownSummary] and [okSummary] replace the generic summaries. An [optional] row that's off is grey, not red:
+     * nothing is wrong, and its warning reads as a hint.
      */
     private fun addStatusRow(
         title: Int,
@@ -414,14 +464,17 @@ class SettingsActivity : AppCompatActivity() {
         unknownWarning: Int? = null,
         unknownSummary: Int = R.string.status_unknown,
         warning: Int? = null,
-        intent: () -> Intent,
+        okSummary: Int = R.string.status_ok,
+        optional: Boolean = false,
+        onClick: () -> Unit,
     ) {
         val row = layoutInflater.inflate(R.layout.item_status, statusRows, false)
+        val calm = optional && ok != true
         row.findViewById<TextView>(R.id.title).setText(title)
         row.findViewById<TextView>(R.id.summary).setText(
             when (ok) {
-                true -> R.string.status_ok
-                false -> R.string.status_missing
+                true -> okSummary
+                false -> if (optional) R.string.status_optional_off else R.string.status_missing
                 null -> unknownSummary
             }
         )
@@ -429,18 +482,29 @@ class SettingsActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.warning).apply {
                 setText(it)
                 visibility = View.VISIBLE
+                if (calm) setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
             }
         }
         row.findViewById<ImageView>(R.id.icon).apply {
-            setImageResource(if (ok == true) R.drawable.ic_status_ok else R.drawable.ic_status_missing)
+            setImageResource(
+                when {
+                    ok == true -> R.drawable.ic_status_ok
+                    calm -> R.drawable.ic_status_optional
+                    else -> R.drawable.ic_status_missing
+                }
+            )
             imageTintList = ColorStateList.valueOf(
                 MaterialColors.getColor(
                     this,
-                    if (ok == true) androidx.appcompat.R.attr.colorPrimary else androidx.appcompat.R.attr.colorError,
+                    when {
+                        ok == true -> androidx.appcompat.R.attr.colorPrimary
+                        calm -> com.google.android.material.R.attr.colorOnSurfaceVariant
+                        else -> androidx.appcompat.R.attr.colorError
+                    },
                 )
             )
         }
-        row.setOnClickListener { open(intent()) }
+        row.setOnClickListener { onClick() }
         statusRows.addView(row)
     }
 

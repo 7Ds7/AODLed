@@ -37,6 +37,8 @@
 - **Only what matters:** silent and ongoing notifications stay dark. Allow or Ignore lists pick which apps light it,
   including Private Space apps. Respect Do Not Disturb or ignore it.
 - **Turns itself off:** when you dismiss the notification, or as soon as you unlock.
+- **Banking apps keep working:** with one extra permission, granted once, the accessibility service is on only while
+  the screen is off, so apps that refuse to run beside one never see it.
 - **Drag to place:** a full-screen editor that uses the same drawing code as the always-on display.
 - **Burn-in care:** the light shifts slightly every 3 minutes and each time the screen turns off.
 - **Charging:** a charging indicator while plugged in. Can be turned off.
@@ -82,8 +84,31 @@ Open AODLed. The Status card lists what's missing, and tapping a row takes you t
 | Battery unrestricted | So Android doesn't stop the light while the phone sleeps. |
 | Always-on display | The system setting itself. |
 | Notifications | Only for the test notification (Android 13+). |
+| Screen-off switching (optional) | `WRITE_SECURE_SETTINGS`, through Shizuku or adb: the accessibility service is on only while the screen is off. |
 
 **Toggle greyed out?** Android restricts settings for sideloaded apps: go to App info → ⋮ → *Allow restricted settings*.
+
+### Screen-off switching
+
+Some apps, banking ones especially, refuse to run while an accessibility service that didn't come from Google Play is
+on; Play Integrity's app access risk counts only enabled ones. With `WRITE_SECURE_SETTINGS`, AODLed turns its own
+service on when the screen goes off and off as soon as the screen comes back on, before you unlock: the service
+switches itself off the moment it sees the screen on, and the app does the same on the screen-on broadcast.
+
+Grant it once: tap *Screen-off switching* in the Status card with [Shizuku](https://shizuku.rikka.app/) running, or
+run once from a computer:
+
+```
+adb shell pm grant com.binaryunit.aodled android.permission.WRITE_SECURE_SETTINGS
+```
+
+(add `--user N` for an app in another user or profile). The grant survives reboots and updates, so Shizuku isn't
+needed afterwards; it's lost only when the app is uninstalled. Without it, the accessibility service stays on all the
+time, as before.
+
+On Android 14 and 15, for an APK installed from a file, the system may turn the service back off as a restricted
+setting even when AODLed switches it on. Then turn it on once by hand in Accessibility settings and, if it's greyed
+out, allow it in App info → ⋮ → *Allow restricted settings*.
 
 ## Brighter always-on display (power users)
 

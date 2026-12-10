@@ -50,6 +50,11 @@ android {
         }
     }
 
+    // Shizuku's user service talks over AIDL
+    buildFeatures {
+        aidl = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -69,5 +74,8 @@ base {
 
 dependencies {
     implementation("com.google.android.material:material:1.12.0")
+    // Shizuku: grants WRITE_SECURE_SETTINGS once, without a computer
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
 }

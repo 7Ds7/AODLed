@@ -11,6 +11,9 @@ object AppState {
     /** Set by the listener while connected: rebuilds [tracker] from the active notifications. */
     var rebuild: (() -> Unit)? = null
 
+    /** The light was placed anew, possibly while the overlay's service was off: its next showing goes exactly there. */
+    var placementPending = false
+
     private val listeners = mutableListOf<() -> Unit>()
     private val main = Handler(Looper.getMainLooper())
 

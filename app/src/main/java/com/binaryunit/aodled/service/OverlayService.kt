@@ -59,6 +59,7 @@ class OverlayService : AccessibilityService() {
     private lateinit var wake: DozeWake
     private lateinit var controller: OverlayController
     private var view: LightView? = null
+    private val overlaySwitch by lazy { OverlaySwitch(this) }
     private var cfg = LightConfig()
     private var lastDisplayState = -1
     // Pulse bursts count from here (uptime): the cover going up, the display coming back from OFF, a new alert
@@ -83,13 +84,8 @@ class OverlayService : AccessibilityService() {
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_USER_PRESENT) {
-                AppState.tracker.markSeen(System.currentTimeMillis())
-                AppState.changed()
-            }
-            evaluate()
-        }
+        // USER_PRESENT's "light off on unlock" is the listener's: with the switch, this service is off by then
+        override fun onReceive(context: Context, intent: Intent) = evaluate()
     }
 
     private val onStateChanged: () -> Unit = { controller.refresh() }
@@ -115,12 +111,23 @@ class OverlayService : AccessibilityService() {
             AppState.rebuild?.invoke()
             pulseStart = SystemClock.uptimeMillis()
             batteryStart = SystemClock.uptimeMillis() // each showing fills from empty
-            view = LightView(this@OverlayService).also { wm.addView(it, layoutParams()) }
+            // Switched off at screen-on, the system takes the service's window token away before onDestroy: a
+            // late cover-up then throws, and a throw would take the notification listener (same process) with it
+            view = try {
+                LightView(this@OverlayService).also { wm.addView(it, layoutParams()) }
+            } catch (e: WindowManager.BadTokenException) {
+                null
+            }
         }
 
         override fun coverDown() {
             wake.releaseCpu() // a pulse pause may be holding it
-            view?.let { wm.removeView(it) }
+            // Defensive, like coverUp: nothing must throw on the way out
+            try {
+                view?.let { wm.removeView(it) }
+            } catch (e: IllegalArgumentException) {
+                // already gone
+            }
             view = null
         }
 
@@ -158,6 +165,9 @@ class OverlayService : AccessibilityService() {
             BurnIn.next(Random, BurnIn.shift(maxOf(s.lineThickness(), s.battery?.stroke ?: 0f)))
         }
         cfg = prefs.load()
+        // With the switch the service starts at every screen-off, often with the display already dozing or off:
+        // start from its state, or a display that's already off would keep the frame loop and its wake locks going
+        lastDisplayState = dm.getDisplay(Display.DEFAULT_DISPLAY)?.state ?: -1
         dm.registerDisplayListener(displayListener, handler)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -174,6 +184,11 @@ class OverlayService : AccessibilityService() {
         else registerReceiver(screenReceiver, filter)
         registerReceiver(tickReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        // Placed while the service was off (switched): its first showing is still exactly where it was placed
+        if (AppState.placementPending) {
+            AppState.placementPending = false
+            controller.placementChanged()
+        }
         AppState.addListener(onStateChanged)
         prefs.onChange(onPrefsChanged)
         evaluate()
@@ -220,7 +235,13 @@ class OverlayService : AccessibilityService() {
     override fun onInterrupt() {}
 
     // Off counts as awake: the cover stays down and the system AOD shows as if AODLed weren't there
-    private fun evaluate() = controller.screen(pm.isInteractive || !cfg.enabled)
+    // Switched, the service also turns itself off then, at once: not waiting for the listener's broadcast, which
+    // queues behind others and never comes for a reboot or a killed process with the screen off
+    private fun evaluate() {
+        val awake = pm.isInteractive || !cfg.enabled
+        controller.screen(awake)
+        if (awake && overlaySwitch.available()) disableSelf()
+    }
 
     private fun layoutParams(): WindowManager.LayoutParams {
         val bounds = wm.maximumWindowMetrics.bounds

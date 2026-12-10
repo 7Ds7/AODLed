@@ -8,6 +8,7 @@ import android.provider.Settings
 import com.binaryunit.aodled.platform.OneUi
 import com.binaryunit.aodled.service.LightListenerService
 import com.binaryunit.aodled.service.OverlayService
+import com.binaryunit.aodled.service.OverlaySwitch
 
 /** What AODLed needs from the system, for the status rows on the settings page. */
 object Status {
@@ -20,6 +21,9 @@ object Status {
         val ours = ComponentName(c, OverlayService::class.java)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == ours }
     }
+
+    /** WRITE_SECURE_SETTINGS: the accessibility service is on only while the screen is off. */
+    fun switchGranted(c: Context): Boolean = OverlaySwitch(c).available()
 
     fun batteryUnrestricted(c: Context): Boolean =
         c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
