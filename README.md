@@ -85,6 +85,32 @@ Open AODLed. The Status card lists what's missing, and tapping a row takes you t
 
 **Toggle greyed out?** Android restricts settings for sideloaded apps: go to App info → ⋮ → *Allow restricted settings*.
 
+## Brighter always-on display (power users)
+
+The always-on display is dimmed by Android, and the light is drawn on top of it, so it's dimmed too. AODLed can't change that brightness without an extra permission that only adb can grant. Chainfire's AOD Helper for HoleyLight did it by overriding one system setting, and anyone comfortable with adb can do the same:
+
+**Check if anything is set** (usually `null`):
+
+```
+adb shell settings get global always_on_display_constants
+```
+
+**Set full brightness:**
+
+```
+adb shell settings put global always_on_display_constants "screen_brightness_array=-1:255:255:255:255,dimming_scrim_array=-1:0:0:0:0"
+```
+
+**Roll back:**
+
+```
+adb shell settings delete global always_on_display_constants
+```
+
+If the first command showed a value instead of `null`, put that value back instead of deleting it.
+
+Drawbacks: this makes the whole always-on display brighter all the time, so it uses more battery.
+
 ## Building
 
 ```
