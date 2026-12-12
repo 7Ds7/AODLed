@@ -115,7 +115,10 @@ class OverlayService : AccessibilityService() {
             AppState.rebuild?.invoke()
             pulseStart = SystemClock.uptimeMillis()
             batteryStart = SystemClock.uptimeMillis() // each showing fills from empty
-            view = LightView(this@OverlayService).also { wm.addView(it, layoutParams()) }
+            view = LightView(this@OverlayService).also {
+                it.clear = cfg.systemAod
+                wm.addView(it, layoutParams())
+            }
         }
 
         override fun coverDown() {
@@ -234,7 +237,8 @@ class OverlayService : AccessibilityService() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_FULLSCREEN,
-            PixelFormat.OPAQUE,
+            // See-through only over the system AOD: an opaque cover lets the system skip what's under it
+            if (cfg.systemAod) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS

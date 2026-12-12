@@ -40,6 +40,8 @@
 - **Drag to place:** a full-screen editor that uses the same drawing code as the always-on display.
 - **Burn-in care:** the light shifts slightly every 3 minutes and each time the screen turns off.
 - **Charging:** a charging indicator while plugged in. Can be turned off.
+- **Clock and icons, if you want them:** a switch draws the light over the system always-on display instead of black.
+  Off by default.
 - **Private:** no internet permission, no tracking, and notification text is never read.
 
 ## Why

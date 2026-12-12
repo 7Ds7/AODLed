@@ -66,6 +66,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var enabledSwitch: MaterialSwitch
     private lateinit var otherProfilesSwitch: MaterialSwitch
     private lateinit var batteryIconSwitch: MaterialSwitch
+    private lateinit var systemAodSwitch: MaterialSwitch
     private lateinit var lightSettings: View
     private lateinit var palette: ChipGroup
     private lateinit var customChip: Chip
@@ -111,6 +112,8 @@ class SettingsActivity : AppCompatActivity() {
         enabledSwitch.setOnCheckedChangeListener { _, on -> if (!binding) save(cfg.copy(enabled = on)) }
         batteryIconSwitch = findViewById(R.id.battery_icon)
         batteryIconSwitch.setOnCheckedChangeListener { _, on -> if (!binding) save(cfg.copy(batteryIcon = on)) }
+        systemAodSwitch = findViewById(R.id.system_aod)
+        systemAodSwitch.setOnCheckedChangeListener { _, on -> if (!binding) save(cfg.copy(systemAod = on)) }
         otherProfilesSwitch = findViewById(R.id.other_profiles)
         otherProfilesSwitch.setOnCheckedChangeListener { _, on ->
             if (binding) return@setOnCheckedChangeListener
@@ -352,6 +355,7 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<MaterialButtonToggleGroup>(R.id.dnd_group).check(dndModes.getValue(cfg.respectDnd))
         otherProfilesSwitch.isChecked = cfg.includeOtherProfiles
         batteryIconSwitch.isChecked = cfg.batteryIcon
+        systemAodSwitch.isChecked = cfg.systemAod
         findViewById<MaterialButtonToggleGroup>(R.id.filter_group).check(filterModes.getValue(cfg.filterMode))
         palette.visibility = if (cfg.colourMode == ColourMode.FIXED) View.VISIBLE else View.GONE
         val preset = (0 until palette.childCount).map { palette.getChildAt(it) as Chip }
