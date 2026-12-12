@@ -24,6 +24,7 @@
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Settings screen" width="270">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Editor placing the light" width="270">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Custom colour picker" width="270">
 </p>
 
 ## Features
