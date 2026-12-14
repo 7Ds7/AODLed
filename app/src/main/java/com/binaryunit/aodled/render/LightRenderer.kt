@@ -2,7 +2,6 @@ package com.binaryunit.aodled.render
 
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -111,7 +110,6 @@ class LightRenderer {
     private val snakeSegments = SegmentCache()
 
     fun draw(canvas: Canvas, s: LightState, tMs: Long) {
-        canvas.drawColor(Color.BLACK)
         s.battery?.let { drawBattery(canvas, it, s, tMs) }
         val colour = s.colour ?: return
         aod = s.aod

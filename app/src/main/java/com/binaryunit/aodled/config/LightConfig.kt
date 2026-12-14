@@ -45,6 +45,7 @@ data class LightConfig(
     val cutoutLineScale: Float = 1f,
     val respectDnd: Boolean = true,
     val batteryIcon: Boolean = true,
+    val keepSystemAod: Boolean = false,
     // Off: apps from Private Space or a work profile aren't remembered, so they can't go on a list
     val includeOtherProfiles: Boolean = true,
     val filterMode: FilterMode = FilterMode.ALL,

@@ -19,6 +19,11 @@ import com.binaryunit.aodled.config.halfSize
 class LightView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val renderer = LightRenderer()
 
+    init {
+        // The overlay removes it to show the system AOD underneath
+        setBackgroundColor(Color.BLACK)
+    }
+
     var state: LightState? = null
         set(value) {
             field = value
@@ -26,8 +31,7 @@ class LightView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         }
 
     override fun onDraw(canvas: Canvas) {
-        val s = state
-        if (s == null) canvas.drawColor(Color.BLACK) else renderer.draw(canvas, s, SystemClock.uptimeMillis())
+        state?.let { renderer.draw(canvas, it, SystemClock.uptimeMillis()) }
     }
 }
 
