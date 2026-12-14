@@ -116,7 +116,7 @@ class OverlayService : AccessibilityService() {
             pulseStart = SystemClock.uptimeMillis()
             batteryStart = SystemClock.uptimeMillis() // each showing fills from empty
             view = LightView(this@OverlayService).also {
-                it.clear = cfg.systemAod
+                if (cfg.keepSystemAod) it.background = null
                 wm.addView(it, layoutParams())
             }
         }
@@ -238,7 +238,7 @@ class OverlayService : AccessibilityService() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_FULLSCREEN,
             // See-through only over the system AOD: an opaque cover lets the system skip what's under it
-            if (cfg.systemAod) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE,
+            if (cfg.keepSystemAod) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS

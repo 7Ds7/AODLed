@@ -2,12 +2,10 @@ package com.binaryunit.aodled.render
 
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
-import android.graphics.PorterDuff
 import android.graphics.RectF
 import com.binaryunit.aodled.config.Animation
 import com.binaryunit.aodled.config.BATTERY_GREY
@@ -112,9 +110,6 @@ class LightRenderer {
     private val snakeSegments = SegmentCache()
 
     fun draw(canvas: Canvas, s: LightState, tMs: Long) {
-        // Over the system AOD only the light is drawn; the editor always shows it on black
-        if (s.aod && s.cfg.systemAod) canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-        else canvas.drawColor(Color.BLACK)
         s.battery?.let { drawBattery(canvas, it, s, tMs) }
         val colour = s.colour ?: return
         aod = s.aod
