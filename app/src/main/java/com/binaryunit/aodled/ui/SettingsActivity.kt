@@ -72,7 +72,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var customChip: Chip
     private lateinit var styleMenu: StyleMenu
     private var cutout: Path? = null
-    private var binding = false // true while syncing controls from cfg, so listeners don't save
+    // True until onResume loads cfg (restored switches fire their listeners before that) and while syncing controls
+    // from cfg, so listeners don't save
+    private var binding = true
 
     private val animations = mapOf(Animation.OFF to R.id.anim_off, Animation.PULSE to R.id.anim_pulse, Animation.MOTION to R.id.anim_motion)
     private val colourModes = mapOf(ColourMode.APP to R.id.colour_app, ColourMode.FIXED to R.id.colour_fixed)
