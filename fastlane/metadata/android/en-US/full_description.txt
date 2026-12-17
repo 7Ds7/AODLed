@@ -24,8 +24,8 @@ Miss the notification LED? AODLed draws a small light on the always-on display i
 </ul>
 No internet permission, no tracking.
 
-<b>Needs a phone with an always-on display</b>, usually one with an OLED screen.
+<b>Needs a phone with an always-on display</b>, usually one with an OLED screen, and Android 12 or newer. Known to work on Pixel, Motorola and Samsung (One UI) phones.
 
-<b>Tested on</b> Pixel 10a with GrapheneOS (Android 17). Needs Android 12 or newer. Other phones may handle the always-on display differently; reports are welcome on the issue tracker.
+<b>Tried it on another phone?</b> Reports are welcome on the issue tracker.
 
 Heavily inspired by HoleyLight by Chainfire.

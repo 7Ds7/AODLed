@@ -58,9 +58,8 @@ so please open an issue to talk about one before you build it.
 
 ## Works on
 
-**Needs a phone with an always-on display**, usually one with an OLED screen.
-
-Pixel 10a with GrapheneOS (Android 17). Needs Android 12 or newer.
+**Needs a phone with an always-on display**, usually one with an OLED screen, and Android 12 or newer. Known to work
+on Pixel, Motorola and Samsung (One UI) phones.
 
 **Tried it on another phone?** [Open an issue](https://github.com/7Ds7/AODLed/issues) with the model, Android version
 and whether the light works.
