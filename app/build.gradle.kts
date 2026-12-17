@@ -27,9 +27,9 @@ android {
         applicationId = "com.binaryunit.aodled"
         minSdk = 31
         targetSdk = 35
-        versionCode = 5
+        versionCode = 6
         // F-Droid's update bot reads it from this file as text
-        versionName = "0.5"
+        versionName = "0.6"
     }
 
     signingConfigs {
