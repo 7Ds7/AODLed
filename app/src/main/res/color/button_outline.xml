@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material's own, except disabled: the outline dims like the text (38%) instead of almost vanishing (12%),
+     so a button group with a disabled button still reads as one shape -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="?attr/colorOutline" android:state_enabled="false" />
+    <item android:color="?attr/colorOutline" />
+</selector>

@@ -12,8 +12,13 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.util.Linkify
+import android.transition.ChangeBounds
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.transition.TransitionSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -58,6 +63,10 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 
 internal const val DISABLED_ALPHA = 0.38f // Material's opacity for disabled content
+private const val STATUS_OPEN = "status_open"
+// Material 3 motion for a fold: duration medium2, standard easing
+private const val FOLD_MS = 300L
+private val FOLD_EASING = PathInterpolator(0.2f, 0f, 0f, 1f)
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var prefs: Prefs
@@ -72,6 +81,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var customChip: Chip
     private lateinit var styleMenu: StyleMenu
     private var cutout: Path? = null
+    // Status card folded open: decided at the first build of a fresh start, then the user's
+    private var statusOpen: Boolean? = null
     // True until onResume loads cfg (restored switches fire their listeners before that) and while syncing controls
     // from cfg, so listeners don't save
     private var binding = true
@@ -88,6 +99,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        statusOpen = savedInstanceState?.takeIf { it.containsKey(STATUS_OPEN) }?.getBoolean(STATUS_OPEN)
         setContentView(R.layout.activity_settings)
         // Edge to edge (targetSdk 35): keep the toolbar below the status bar and the last button above the nav bar
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { root, insets ->
@@ -163,6 +175,11 @@ class SettingsActivity : AppCompatActivity() {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        statusOpen?.let { outState.putBoolean(STATUS_OPEN, it) }
     }
 
     override fun onResume() {
@@ -379,16 +396,19 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun buildStatusRows() {
         statusRows.removeAllViews()
-        addStatusRow(R.string.status_listener, Status.listenerGranted(this)) {
+        val summary = layoutInflater.inflate(R.layout.item_status, statusRows, false)
+        statusRows.addView(summary)
+        val fine = mutableListOf<Boolean>()
+        fine += addStatusRow(R.string.status_listener, Status.listenerGranted(this)) {
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
                 Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
                 ComponentName(this, LightListenerService::class.java).flattenToString(),
             )
         }
-        addStatusRow(R.string.status_accessibility, Status.accessibilityEnabled(this)) {
+        fine += addStatusRow(R.string.status_accessibility, Status.accessibilityEnabled(this)) {
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         }
-        addStatusRow(R.string.status_battery, Status.batteryUnrestricted(this)) {
+        fine += addStatusRow(R.string.status_battery, Status.batteryUnrestricted(this)) {
             // The request dialog closes at once when we're already unrestricted, so show App info instead
             val action = if (Status.batteryUnrestricted(this)) Settings.ACTION_APPLICATION_DETAILS_SETTINGS
                 else Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
@@ -402,17 +422,45 @@ class SettingsActivity : AppCompatActivity() {
         }
         // The toggle's page moves between versions (Lock screen on 12, Display itself on 16+); Display covers both.
         // No public intent opens One UI's Lock screen and AOD page, so there it's Settings and the hint names the way.
-        addStatusRow(
+        fine += addStatusRow(
             R.string.status_aod, Status.aodEnabled(this), R.string.status_aod_needed,
             if (oneUi) R.string.status_unknown_oneui else R.string.status_unknown, aodWarning,
         ) {
             Intent(if (oneUi) Settings.ACTION_SETTINGS else Settings.ACTION_DISPLAY_SETTINGS)
         }
+
+        val attention = fine.count { !it }
+        summary.findViewById<TextView>(R.id.title).text =
+            if (attention == 0) getString(R.string.status_all_on)
+            else resources.getQuantityString(R.plurals.status_attention, attention, attention)
+        summary.findViewById<View>(R.id.summary).visibility = View.GONE
+        setStatusIcon(summary.findViewById(R.id.icon), attention == 0)
+        val arrow = summary.findViewById<View>(R.id.arrow).apply { visibility = View.VISIBLE }
+        val checks = statusRows.children.drop(1).toList()
+        fun show(open: Boolean, animate: Boolean = false) {
+            statusOpen = open
+            if (animate) {
+                // Height and fade together, as one motion (the default transition runs them one after another)
+                TransitionManager.beginDelayedTransition(
+                    findViewById(R.id.content),
+                    TransitionSet().addTransition(ChangeBounds()).addTransition(Fade())
+                        .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                        .setDuration(FOLD_MS).setInterpolator(FOLD_EASING),
+                )
+                arrow.animate().rotation(if (open) 180f else 0f).setDuration(FOLD_MS).setInterpolator(FOLD_EASING)
+            } else {
+                arrow.rotation = if (open) 180f else 0f
+            }
+            checks.forEach { it.visibility = if (open) View.VISIBLE else View.GONE }
+            summary.stateDescription = getString(if (open) R.string.status_expanded else R.string.status_collapsed)
+        }
+        show(statusOpen ?: (attention > 0))
+        summary.setOnClickListener { show(!statusOpen!!, animate = true) }
     }
 
     /**
      * [unknownWarning] is a red line under the summary while [ok] is unknown; [warning] one whatever [ok] is.
-     * [unknownSummary] replaces the generic hint when unknown.
+     * [unknownSummary] replaces the generic hint when unknown. Returns whether the check is fine: on, no warning.
      */
     private fun addStatusRow(
         title: Int,
@@ -421,7 +469,7 @@ class SettingsActivity : AppCompatActivity() {
         unknownSummary: Int = R.string.status_unknown,
         warning: Int? = null,
         intent: () -> Intent,
-    ) {
+    ): Boolean {
         val row = layoutInflater.inflate(R.layout.item_status, statusRows, false)
         row.findViewById<TextView>(R.id.title).setText(title)
         row.findViewById<TextView>(R.id.summary).setText(
@@ -437,17 +485,20 @@ class SettingsActivity : AppCompatActivity() {
                 visibility = View.VISIBLE
             }
         }
-        row.findViewById<ImageView>(R.id.icon).apply {
-            setImageResource(if (ok == true) R.drawable.ic_status_ok else R.drawable.ic_status_missing)
-            imageTintList = ColorStateList.valueOf(
-                MaterialColors.getColor(
-                    this,
-                    if (ok == true) androidx.appcompat.R.attr.colorPrimary else androidx.appcompat.R.attr.colorError,
-                )
-            )
-        }
+        setStatusIcon(row.findViewById(R.id.icon), ok == true)
         row.setOnClickListener { open(intent()) }
         statusRows.addView(row)
+        return ok == true && warning == null
+    }
+
+    private fun setStatusIcon(icon: ImageView, ok: Boolean) {
+        icon.setImageResource(if (ok) R.drawable.ic_status_ok else R.drawable.ic_status_missing)
+        icon.imageTintList = ColorStateList.valueOf(
+            MaterialColors.getColor(
+                icon,
+                if (ok) androidx.appcompat.R.attr.colorPrimary else androidx.appcompat.R.attr.colorError,
+            )
+        )
     }
 
     private fun open(intent: Intent) {

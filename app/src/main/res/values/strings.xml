@@ -62,6 +62,7 @@
     <string name="filter_ignore_deleted">Ignore list deleted</string>
     <string name="setting_battery_icon">Battery icon while charging</string>
     <string name="setting_keep_system_aod">Keep the system always-on display</string>
+    <string name="setting_keep_system_aod_short">Keep system AOD</string>
     <string name="setting_other_profiles">Include other profiles\' apps</string>
     <string name="other_profiles_off_title">Leave out other profiles\' apps?</string>
     <plurals name="other_profiles_off_message">
@@ -110,6 +111,13 @@
     <string name="status_accessibility">Accessibility service</string>
     <string name="status_battery">Battery unrestricted</string>
     <string name="status_aod">Always-on display</string>
+    <string name="status_all_on">All set</string>
+    <plurals name="status_attention">
+        <item quantity="one">%d needs attention</item>
+        <item quantity="other">%d need attention</item>
+    </plurals>
+    <string name="status_expanded">Expanded</string>
+    <string name="status_collapsed">Collapsed</string>
     <string name="status_ok">On</string>
     <string name="status_missing">Off · tap to fix</string>
     <string name="status_unknown">Unknown · look for Always-on display in Settings → Display</string>

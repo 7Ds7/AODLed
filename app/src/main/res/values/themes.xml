@@ -2,6 +2,17 @@
 <resources>
     <style name="Theme.AODLed" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="actionOverflowButtonStyle">@style/AODLed.Overflow</item>
+        <item name="materialButtonOutlinedStyle">@style/AODLed.OutlinedButton</item>
+        <item name="materialCardViewFilledStyle">@style/AODLed.FilledCard</item>
+    </style>
+
+    <!-- One step quieter than Material's default (Highest); the dropdown menu (SurfaceContainer) still stands out -->
+    <style name="AODLed.FilledCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+    </style>
+
+    <style name="AODLed.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">@color/button_outline</item>
     </style>
 
     <!-- The stock overflow button is 40dp wide, under the 48dp touch target -->
@@ -17,6 +28,10 @@
         <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="ThemeOverlay.AODLed.OnCard" parent="">
+        <item name="colorSurface">?attr/colorSurfaceContainerHigh</item>
     </style>
 
     <style name="AODLed.SettingLabel" parent="">

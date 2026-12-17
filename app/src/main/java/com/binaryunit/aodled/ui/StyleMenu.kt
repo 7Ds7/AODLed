@@ -43,6 +43,7 @@ class StyleMenu(
         // The adapter would leave the enum's own name in the field, so show the picked style properly first
         menu.setOnItemClickListener { _, _, position, _ ->
             show(Style.entries[position])
+            menu.clearFocus() // nothing to type, so drop the focused outline once a style is picked
             onPick(Style.entries[position])
         }
     }
