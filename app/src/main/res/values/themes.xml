@@ -4,6 +4,12 @@
         <item name="actionOverflowButtonStyle">@style/AODLed.Overflow</item>
         <item name="materialButtonOutlinedStyle">@style/AODLed.OutlinedButton</item>
         <item name="materialCardViewFilledStyle">@style/AODLed.FilledCard</item>
+        <item name="chipStyle">@style/AODLed.Chip</item>
+    </style>
+
+    <style name="AODLed.Chip" parent="Widget.Material3.Chip.Assist">
+        <item name="chipBackgroundColor">@color/chip_background</item>
+        <item name="chipSurfaceColor">@android:color/transparent</item>
     </style>
 
     <!-- One step quieter than Material's default (Highest); the dropdown menu (SurfaceContainer) still stands out -->
