@@ -88,6 +88,13 @@ class LightListenerService : NotificationListenerService() {
             if (own || cfg.includeOtherProfiles) seen.record(sbn.packageName, own)
             if (!passesFilter(sbn.packageName, cfg)) return null
         }
-        return NotifInfo(sbn.key, sbn.postTime, n.`when`, colours.colourFor(sbn))
+        val channelLightColor = if (ranked) ranking.channel?.lightColor else null
+
+return NotifInfo(
+    sbn.key,
+    sbn.postTime,
+    n.`when`,
+    colours.colourFor(sbn, channelLightColor)
+)
     }
 }
