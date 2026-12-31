@@ -5,6 +5,7 @@ import com.binaryunit.aodled.config.LightConfig
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import com.binaryunit.aodled.colour.ensureVisible
 
 // Plain bit arithmetic on ARGB ints: android.graphics.Color is stubbed in JVM unit tests.
 
@@ -78,6 +79,14 @@ fun appColour(notificationColour: Int, iconPixels: IntArray?): Int =
     ensureVisible(notificationColour)
         ?: iconPixels?.let(::dominantColour)?.let(::ensureVisible)
         ?: Palette.WHITE
+
+/**
+ * Prefer the notification's explicit hardware-LED colour when SHOW_LIGHTS is set.
+ * Otherwise retain the existing notification-accent / app-icon fallback.
+ */
+fun notificationColour(notificationAccent: Int, ledColour: Int, showLights: Boolean, iconPixels: IntArray?): Int =
+    if (showLights) ensureVisible(ledColour) ?: appColour(notificationAccent, iconPixels)
+    else appColour(notificationAccent, iconPixels)
 
 /** Custom fixed colour from [hue] (degrees), [saturation] and [brightness] (both 0 … 1). */
 fun pickedColour(hue: Float, saturation: Float, brightness: Float): Int {

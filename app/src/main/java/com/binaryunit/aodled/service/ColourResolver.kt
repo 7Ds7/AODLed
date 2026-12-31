@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.os.Process
 import android.service.notification.StatusBarNotification
-import com.binaryunit.aodled.colour.appColour
 import com.binaryunit.aodled.colour.ensureVisible
 
 private const val ICON_PX = 48
@@ -19,10 +18,26 @@ private const val ICON_PX = 48
 class ColourResolver(private val context: Context) {
     private val iconPixels = HashMap<String, IntArray>()
 
-    fun colourFor(sbn: StatusBarNotification): Int {
-        val accent = sbn.notification.color
-        return appColour(accent, if (ensureVisible(accent) == null) pixelsFor(sbn) else null)
-    }
+fun colourFor(sbn: StatusBarNotification, channelLightColor: Int? = null): Int {
+    val notification = sbn.notification
+
+    // Prefer the notification channel's configured LED colour.
+    channelLightColor?.let { ensureVisible(it) }?.let { return it }
+
+    val ledColour = notification.ledARGB
+    val showLights =
+        notification.flags and android.app.Notification.FLAG_SHOW_LIGHTS != 0
+
+    val fallbackPixels =
+        if (ensureVisible(notification.color) == null) pixelsFor(sbn) else null
+
+    return com.binaryunit.aodled.colour.notificationColour(
+        notification.color,
+        ledColour,
+        showLights,
+        fallbackPixels
+    )
+}
 
     private fun pixelsFor(sbn: StatusBarNotification): IntArray? {
         val key = "${sbn.user.hashCode()}/${sbn.packageName}"
